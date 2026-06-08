@@ -31,7 +31,6 @@ func _build_dock() -> Control:
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	# 标题
 	var title := Label.new()
 	title.text = "精灵图动画器"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -41,11 +40,20 @@ func _build_dock() -> Control:
 	title.add_theme_color_override("font_color", Color(1.0, 0.6, 0.2))
 	vbox.add_child(title)
 
-	var sep := HSeparator.new()
-	vbox.add_child(sep)
+	vbox.add_child(HSeparator.new())
+	vbox.add_child(_create_source_section())
+	vbox.add_child(_create_cut_settings())
+	vbox.add_child(_create_anim_settings())
+	vbox.add_child(_create_preview_section())
+	vbox.add_child(HSeparator.new())
+	vbox.add_child(_create_action_buttons())
 
-	# 源图片选择
+	return vbox
+
+
+func _create_source_section() -> HBoxContainer:
 	var source_box := HBoxContainer.new()
+
 	var source_label := Label.new()
 	source_label.text = "源图片："
 	source_label.custom_minimum_size.x = 70
@@ -61,9 +69,13 @@ func _build_dock() -> Control:
 	browse_btn.text = "浏览"
 	browse_btn.pressed.connect(_on_browse_pressed)
 	source_box.add_child(browse_btn)
-	vbox.add_child(source_box)
 
-	# 切割设置
+	return source_box
+
+
+func _create_cut_settings() -> VBoxContainer:
+	var vbox := VBoxContainer.new()
+
 	var cut_header := Label.new()
 	cut_header.text = "切割设置"
 	cut_header.add_theme_color_override("font_color", Color(1.0, 0.6, 0.2))
@@ -75,7 +87,12 @@ func _build_dock() -> Control:
 	_frame_h_spin = _add_spin_row(vbox, "帧高：", 1, 512, 16)
 	_separation_spin = _add_spin_row(vbox, "间距：", 0, 32, 0)
 
-	# 动画设置
+	return vbox
+
+
+func _create_anim_settings() -> VBoxContainer:
+	var vbox := VBoxContainer.new()
+
 	var anim_header := Label.new()
 	anim_header.text = "动画设置"
 	anim_header.add_theme_color_override("font_color", Color(1.0, 0.6, 0.2))
@@ -88,7 +105,7 @@ func _build_dock() -> Control:
 	anim_name_box.add_child(anim_name_label)
 	_anim_name_line = LineEdit.new()
 	_anim_name_line.text = "idle"
-	anim_name_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_anim_name_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	anim_name_box.add_child(_anim_name_line)
 	vbox.add_child(anim_name_box)
 
@@ -104,23 +121,22 @@ func _build_dock() -> Control:
 	loop_box.add_child(_loop_check)
 	vbox.add_child(loop_box)
 
-	# 预览区域
-	var preview_header := Label.new()
-	preview_header.text = "预览"
-	preview_header.add_theme_color_override("font_color", Color(1.0, 0.6, 0.2))
-	vbox.add_child(preview_header)
+	return vbox
 
+
+func _create_preview_section() -> TextureRect:
 	_preview_rect = TextureRect.new()
 	_preview_rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
 	_preview_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_preview_rect.custom_minimum_size.y = 180
 	_preview_rect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_preview_rect.draw.connect(_on_preview_draw)
-	vbox.add_child(_preview_rect)
 
-	# 按钮区域
-	var btn_sep2 := HSeparator.new()
-	vbox.add_child(btn_sep2)
+	return _preview_rect
+
+
+func _create_action_buttons() -> VBoxContainer:
+	var vbox := VBoxContainer.new()
 
 	var auto_btn := Button.new()
 	auto_btn.text = "自动检测"

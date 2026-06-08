@@ -19,27 +19,63 @@ func _exit_tree() -> void:
 func _create_dock() -> Control:
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
+	vbox.add_child(_create_header_section())
+	vbox.add_child(HSeparator.new())
+	# 震动预览
+	vbox.add_child(_create_shake_section())
+	var shake_label := Label.new()
+	shake_label.text = "震动强度"
+	shake_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
+	vbox.add_child(shake_label)
+	# 缩放预览
+	vbox.add_child(_create_zoom_section())
+	var zoom_label := Label.new()
+	zoom_label.text = "缩放目标"
+	zoom_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
+	vbox.add_child(zoom_label)
+	# 闪烁预览
+	vbox.add_child(_create_flash_section())
+	# 停顿预览
+	vbox.add_child(_create_freeze_section())
+	var freeze_label := Label.new()
+	freeze_label.text = "停顿时间"
+	freeze_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
+	vbox.add_child(freeze_label)
+	vbox.add_child(HSeparator.new())
+	# 挂载脚本按钮
+	var mount_btn := Button.new()
+	mount_btn.text = "挂载CameraFX脚本"
+	mount_btn.name = "MountButton"
+	vbox.add_child(mount_btn)
+	mount_btn.pressed.connect(_on_mount_pressed)
+	# 信息标签
+	var info := Label.new()
+	info.text = "请选中Camera2D节点后挂载"
+	info.name = "InfoLabel"
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info.add_theme_color_override("font_color", Color(0.8, 0.8, 0.3))
+	vbox.add_child(info)
+	return vbox
 
-	# 标题
+
+func _create_header_section() -> VBoxContainer:
+	var header := VBoxContainer.new()
 	var title := Label.new()
 	title.text = "摄像机特效"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_color", Color(0.3, 0.9, 1.0))
 	title.add_theme_font_size_override("font_size", 18)
-	vbox.add_child(title)
-
-	# 说明标签
+	header.add_child(title)
 	var desc := Label.new()
 	desc.text = "将CameraFX脚本挂载到Camera2D节点上使用"
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(desc)
+	header.add_child(desc)
+	return header
 
-	var sep1 := HSeparator.new()
-	vbox.add_child(sep1)
 
-	# === 震动预览 ===
+func _create_shake_section() -> HBoxContainer:
 	var shake_box := HBoxContainer.new()
 	var shake_slider := HSlider.new()
 	shake_slider.min_value = 0.0
@@ -52,12 +88,6 @@ func _create_dock() -> Control:
 	shake_btn.text = "预览震动"
 	shake_box.add_child(shake_slider)
 	shake_box.add_child(shake_btn)
-	vbox.add_child(shake_box)
-
-	var shake_label := Label.new()
-	shake_label.text = "震动强度"
-	shake_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
-	vbox.add_child(shake_label)
 
 	shake_btn.pressed.connect(func() -> void:
 		var cam: CameraFX = _find_camera_fx()
@@ -66,8 +96,10 @@ func _create_dock() -> Control:
 		else:
 			_show_info("未找到CameraFX节点")
 	)
+	return shake_box
 
-	# === 缩放预览 ===
+
+func _create_zoom_section() -> HBoxContainer:
 	var zoom_box := HBoxContainer.new()
 	var zoom_x := SpinBox.new()
 	zoom_x.min_value = 0.1
@@ -88,12 +120,6 @@ func _create_dock() -> Control:
 	zoom_box.add_child(zoom_x)
 	zoom_box.add_child(zoom_y)
 	zoom_box.add_child(zoom_btn)
-	vbox.add_child(zoom_box)
-
-	var zoom_label := Label.new()
-	zoom_label.text = "缩放目标"
-	zoom_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
-	vbox.add_child(zoom_label)
 
 	zoom_btn.pressed.connect(func() -> void:
 		var cam: CameraFX = _find_camera_fx()
@@ -102,8 +128,10 @@ func _create_dock() -> Control:
 		else:
 			_show_info("未找到CameraFX节点")
 	)
+	return zoom_box
 
-	# === 闪烁预览 ===
+
+func _create_flash_section() -> HBoxContainer:
 	var flash_box := HBoxContainer.new()
 	var flash_color := ColorPickerButton.new()
 	flash_color.color = Color.WHITE
@@ -113,7 +141,6 @@ func _create_dock() -> Control:
 	flash_btn.text = "预览闪烁"
 	flash_box.add_child(flash_color)
 	flash_box.add_child(flash_btn)
-	vbox.add_child(flash_box)
 
 	flash_btn.pressed.connect(func() -> void:
 		var cam: CameraFX = _find_camera_fx()
@@ -122,8 +149,10 @@ func _create_dock() -> Control:
 		else:
 			_show_info("未找到CameraFX节点")
 	)
+	return flash_box
 
-	# === 停顿预览 ===
+
+func _create_freeze_section() -> HBoxContainer:
 	var freeze_box := HBoxContainer.new()
 	var freeze_spin := SpinBox.new()
 	freeze_spin.min_value = 0.0
@@ -137,12 +166,6 @@ func _create_dock() -> Control:
 	freeze_btn.text = "预览停顿"
 	freeze_box.add_child(freeze_spin)
 	freeze_box.add_child(freeze_btn)
-	vbox.add_child(freeze_box)
-
-	var freeze_label := Label.new()
-	freeze_label.text = "停顿时间"
-	freeze_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
-	vbox.add_child(freeze_label)
 
 	freeze_btn.pressed.connect(func() -> void:
 		var cam: CameraFX = _find_camera_fx()
@@ -151,27 +174,7 @@ func _create_dock() -> Control:
 		else:
 			_show_info("未找到CameraFX节点")
 	)
-
-	var sep2 := HSeparator.new()
-	vbox.add_child(sep2)
-
-	# === 挂载脚本按钮 ===
-	var mount_btn := Button.new()
-	mount_btn.text = "挂载CameraFX脚本"
-	mount_btn.name = "MountButton"
-	vbox.add_child(mount_btn)
-
-	mount_btn.pressed.connect(_on_mount_pressed)
-
-	# === 信息标签 ===
-	var info := Label.new()
-	info.text = "请选中Camera2D节点后挂载"
-	info.name = "InfoLabel"
-	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_theme_color_override("font_color", Color(0.8, 0.8, 0.3))
-	vbox.add_child(info)
-
-	return vbox
+	return freeze_box
 
 
 func _find_camera_fx() -> CameraFX:

@@ -17,6 +17,15 @@ var _action_edit: LineEdit = null
 var _choices_container: VBoxContainer = null
 var _status_label: Label = null
 
+# 预览状态
+var _preview_speaker_label: Label = null
+var _preview_text_label: RichTextLabel = null
+var _preview_choices_box: HBoxContainer = null
+var _preview_node_idx: int = 0
+var _preview_data: DialogueData = null
+var _preview_window: Window = null
+var _preview_vbox: VBoxContainer = null
+
 
 func _enter_tree() -> void:
 	_current_data = DialogueData.new()
@@ -35,7 +44,6 @@ func _build_dock() -> Control:
 	var main_vbox := VBoxContainer.new()
 	main_vbox.custom_minimum_size = Vector2(300, 0)
 
-	# 标题
 	var title := Label.new()
 	title.text = "对话编辑器"
 	title.add_theme_font_size_override("font_size", 18)
@@ -43,10 +51,27 @@ func _build_dock() -> Control:
 	title.horizontal_alignment = HorizontalAlignment.HORIZONTAL_ALIGNMENT_CENTER
 	main_vbox.add_child(title)
 
-	var separator := HSeparator.new()
-	main_vbox.add_child(separator)
+	main_vbox.add_child(HSeparator.new())
+	main_vbox.add_child(_create_npc_selector())
 
-	# NPC选择
+	var list_label := Label.new()
+	list_label.text = "对话节点:"
+	main_vbox.add_child(list_label)
+	main_vbox.add_child(_create_node_list())
+
+	main_vbox.add_child(_create_node_editor())
+	main_vbox.add_child(HSeparator.new())
+	main_vbox.add_child(_create_action_buttons())
+
+	_status_label = Label.new()
+	_status_label.text = "就绪"
+	_status_label.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
+	main_vbox.add_child(_status_label)
+
+	return main_vbox
+
+
+func _create_npc_selector() -> HBoxContainer:
 	var npc_box := HBoxContainer.new()
 	var npc_label := Label.new()
 	npc_label.text = "NPC:"
@@ -56,39 +81,34 @@ func _build_dock() -> Control:
 	_npc_option = OptionButton.new()
 	_npc_option.item_selected.connect(_on_npc_selected)
 	npc_box.add_child(_npc_option)
-	main_vbox.add_child(npc_box)
 
 	_refresh_npc_list()
+	return npc_box
 
-	# 对话列表
-	var list_label := Label.new()
-	list_label.text = "对话节点:"
-	main_vbox.add_child(list_label)
 
+func _create_node_list() -> ItemList:
 	_node_list = ItemList.new()
 	_node_list.custom_minimum_size.y = 120
 	_node_list.item_selected.connect(_on_node_selected)
-	main_vbox.add_child(_node_list)
+	return _node_list
 
-	# 节点编辑区
-	var edit_label := Label.new()
-	edit_label.text = "节点编辑:"
-	edit_label.add_theme_color_override("font_color", Color(0.7, 0.5, 1.0))
-	main_vbox.add_child(edit_label)
 
-	# 说话者
-	var speaker_box := HBoxContainer.new()
-	var speaker_label := Label.new()
-	speaker_label.text = "说话者:"
-	speaker_label.custom_minimum_size.x = 60
-	speaker_box.add_child(speaker_label)
-	_speaker_edit = LineEdit.new()
-	_speaker_edit.placeholder_text = "角色名"
-	_speaker_edit.text_changed.connect(_on_speaker_changed)
-	speaker_box.add_child(_speaker_edit)
-	main_vbox.add_child(speaker_box)
+func _create_labeled_line_edit(label_text: String, placeholder: String, callback: Callable) -> Dictionary:
+	var box := HBoxContainer.new()
+	var label := Label.new()
+	label.text = label_text
+	label.custom_minimum_size.x = 60
+	box.add_child(label)
 
-	# 类型
+	var edit := LineEdit.new()
+	edit.placeholder_text = placeholder
+	edit.text_changed.connect(callback)
+	box.add_child(edit)
+
+	return {"box": box, "edit": edit}
+
+
+func _create_type_selector() -> HBoxContainer:
 	var type_box := HBoxContainer.new()
 	var type_label := Label.new()
 	type_label.text = "类型:"
@@ -102,72 +122,50 @@ func _build_dock() -> Control:
 	_type_option.add_item("跳转", DialogueData.NodeType.JUMP)
 	_type_option.item_selected.connect(_on_type_selected)
 	type_box.add_child(_type_option)
-	main_vbox.add_child(type_box)
+	return type_box
 
-	# 对话文本
+
+func _create_node_editor() -> VBoxContainer:
+	var vbox := VBoxContainer.new()
+	var edit_label := Label.new()
+	edit_label.text = "节点编辑:"
+	edit_label.add_theme_color_override("font_color", Color(0.7, 0.5, 1.0))
+	vbox.add_child(edit_label)
+	var speaker := _create_labeled_line_edit("说话者:", "角色名", _on_speaker_changed)
+	_speaker_edit = speaker.edit
+	vbox.add_child(speaker.box)
+	vbox.add_child(_create_type_selector())
 	var text_label := Label.new()
 	text_label.text = "对话文本:"
-	main_vbox.add_child(text_label)
-
+	vbox.add_child(text_label)
 	_text_edit = TextEdit.new()
 	_text_edit.custom_minimum_size.y = 60
 	_text_edit.text_changed.connect(_on_text_changed)
-	main_vbox.add_child(_text_edit)
-
-	# 下一节点
-	var next_box := HBoxContainer.new()
-	var next_label := Label.new()
-	next_label.text = "下一节点:"
-	next_label.custom_minimum_size.x = 60
-	next_box.add_child(next_label)
-	_next_id_edit = LineEdit.new()
-	_next_id_edit.placeholder_text = "节点ID 或 end"
-	_next_id_edit.text_changed.connect(_on_next_id_changed)
-	next_box.add_child(_next_id_edit)
-	main_vbox.add_child(next_box)
-
-	# 条件表达式
-	var cond_box := HBoxContainer.new()
-	var cond_label := Label.new()
-	cond_label.text = "条件:"
-	cond_label.custom_minimum_size.x = 60
-	cond_box.add_child(cond_label)
-	_condition_edit = LineEdit.new()
-	_condition_edit.placeholder_text = "relationship.张婶 >= 50"
-	_condition_edit.text_changed.connect(_on_condition_changed)
-	cond_box.add_child(_condition_edit)
-	main_vbox.add_child(cond_box)
-
-	# 动作
-	var act_box := HBoxContainer.new()
-	var act_label := Label.new()
-	act_label.text = "动作:"
-	act_label.custom_minimum_size.x = 60
-	act_box.add_child(act_label)
-	_action_edit = LineEdit.new()
-	_action_edit.placeholder_text = "add_relationship.张婶.10"
-	_action_edit.text_changed.connect(_on_action_changed)
-	act_box.add_child(_action_edit)
-	main_vbox.add_child(act_box)
-
-	# 选项编辑（仅选择类型可见）
+	vbox.add_child(_text_edit)
+	var next := _create_labeled_line_edit("下一节点:", "节点ID 或 end", _on_next_id_changed)
+	_next_id_edit = next.edit
+	vbox.add_child(next.box)
+	var cond := _create_labeled_line_edit("条件:", "relationship.张婶 >= 50", _on_condition_changed)
+	_condition_edit = cond.edit
+	vbox.add_child(cond.box)
+	var act := _create_labeled_line_edit("动作:", "add_relationship.张婶.10", _on_action_changed)
+	_action_edit = act.edit
+	vbox.add_child(act.box)
 	var choices_label := Label.new()
 	choices_label.text = "选项列表:"
 	choices_label.add_theme_color_override("font_color", Color(0.7, 0.5, 1.0))
-	main_vbox.add_child(choices_label)
-
+	vbox.add_child(choices_label)
 	_choices_container = VBoxContainer.new()
-	main_vbox.add_child(_choices_container)
-
+	_choices_container.visible = false
+	vbox.add_child(_choices_container)
 	var add_choice_btn := Button.new()
 	add_choice_btn.text = "+ 添加选项"
 	add_choice_btn.pressed.connect(_on_add_choice)
-	main_vbox.add_child(add_choice_btn)
+	vbox.add_child(add_choice_btn)
+	return vbox
 
-	# 操作按钮
-	var btn_separator := HSeparator.new()
-	main_vbox.add_child(btn_separator)
 
+func _create_action_buttons() -> GridContainer:
 	var btn_grid := GridContainer.new()
 	btn_grid.columns = 2
 	btn_grid.add_theme_constant_override("h_separation", 8)
@@ -199,19 +197,7 @@ func _build_dock() -> Control:
 	btn_grid.add_child(preview_btn)
 
 	btn_grid.add_child(Control.new())  # 占位
-
-	main_vbox.add_child(btn_grid)
-
-	# 状态标签
-	_status_label = Label.new()
-	_status_label.text = "就绪"
-	_status_label.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
-	main_vbox.add_child(_status_label)
-
-	# 初始隐藏选项编辑区
-	_choices_container.visible = false
-
-	return main_vbox
+	return btn_grid
 
 
 func _refresh_npc_list() -> void:
@@ -391,10 +377,27 @@ func _on_preview_dialogue() -> void:
 		_status_label.text = "没有对话节点可预览"
 		return
 
-	var preview_window := Window.new()
-	preview_window.title = "对话预览"
-	preview_window.size = Vector2i(600, 200)
-	preview_window.position = Vector2i(
+	_preview_data = _current_data
+	_preview_node_idx = 0
+	_create_preview_window()
+	_create_preview_content()
+	var show_fn: Callable = _show_preview_node()
+
+	if _preview_data.start_id != "":
+		for i: int in range(_preview_data.nodes.size()):
+			if _preview_data.nodes[i].id == _preview_data.start_id:
+				_preview_node_idx = i
+				break
+
+	EditorInterface.get_base_control().add_child(_preview_window)
+	show_fn.call()
+
+
+func _create_preview_window() -> Window:
+	_preview_window = Window.new()
+	_preview_window.title = "对话预览"
+	_preview_window.size = Vector2i(600, 200)
+	_preview_window.position = Vector2i(
 		DisplayServer.screen_get_size().x / 2 - 300,
 		DisplayServer.screen_get_size().y - 250
 	)
@@ -406,51 +409,53 @@ func _on_preview_dialogue() -> void:
 	style.border_color = Color(0.7, 0.5, 1.0, 0.6)
 	style.set_border_width_all(2)
 	panel.add_theme_stylebox_override("panel", style)
-	preview_window.add_child(panel)
+	_preview_window.add_child(panel)
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
-	vbox.offset_left = 10
-	vbox.offset_right = -10
-	vbox.offset_top = 10
-	vbox.offset_bottom = -10
-	panel.add_child(vbox)
+	_preview_vbox = VBoxContainer.new()
+	_preview_vbox.add_theme_constant_override("separation", 8)
+	_preview_vbox.offset_left = 10
+	_preview_vbox.offset_right = -10
+	_preview_vbox.offset_top = 10
+	_preview_vbox.offset_bottom = -10
+	panel.add_child(_preview_vbox)
 
-	var speaker_label := Label.new()
-	speaker_label.add_theme_font_size_override("font_size", 18)
-	speaker_label.add_theme_color_override("font_color", Color(0.7, 0.5, 1.0))
-	vbox.add_child(speaker_label)
+	return _preview_window
 
-	var text_label := RichTextLabel.new()
-	text_label.bbcode_enabled = true
-	text_label.custom_minimum_size = Vector2(0, 60)
-	vbox.add_child(text_label)
 
-	var choices_box := HBoxContainer.new()
-	choices_box.add_theme_constant_override("separation", 10)
-	vbox.add_child(choices_box)
+func _create_preview_content() -> void:
+	_preview_speaker_label = Label.new()
+	_preview_speaker_label.add_theme_font_size_override("font_size", 18)
+	_preview_speaker_label.add_theme_color_override("font_color", Color(0.7, 0.5, 1.0))
+	_preview_vbox.add_child(_preview_speaker_label)
+
+	_preview_text_label = RichTextLabel.new()
+	_preview_text_label.bbcode_enabled = true
+	_preview_text_label.custom_minimum_size = Vector2(0, 60)
+	_preview_vbox.add_child(_preview_text_label)
+
+	_preview_choices_box = HBoxContainer.new()
+	_preview_choices_box.add_theme_constant_override("separation", 10)
+	_preview_vbox.add_child(_preview_choices_box)
 
 	var close_btn := Button.new()
 	close_btn.text = "关闭预览"
-	vbox.add_child(close_btn)
+	close_btn.pressed.connect(_preview_window.queue_free)
+	_preview_vbox.add_child(close_btn)
 
-	# 预览状态
-	var preview_node_idx: int = 0
-	var preview_data: DialogueData = _current_data
 
-	var _show_preview_node := func() -> void:
-		if preview_node_idx < 0 or preview_node_idx >= preview_data.nodes.size():
-			speaker_label.text = ""
-			text_label.text = "[对话结束]"
-			for c: Node in choices_box.get_children():
+func _show_preview_node() -> Callable:
+	var state := {"fn": Callable()}
+	state.fn = func() -> void:
+		if _preview_node_idx < 0 or _preview_node_idx >= _preview_data.nodes.size():
+			_preview_speaker_label.text = ""
+			_preview_text_label.text = "[对话结束]"
+			for c: Node in _preview_choices_box.get_children():
 				c.queue_free()
 			return
-
-		var node: DialogueData.DialogueNode = preview_data.nodes[preview_node_idx]
-		speaker_label.text = node.speaker
-		text_label.text = node.text
-
-		for c: Node in choices_box.get_children():
+		var node: DialogueData.DialogueNode = _preview_data.nodes[_preview_node_idx]
+		_preview_speaker_label.text = node.speaker
+		_preview_text_label.text = node.text
+		for c: Node in _preview_choices_box.get_children():
 			c.queue_free()
 
 		if node.type == DialogueData.NodeType.CHOICE:
@@ -462,41 +467,31 @@ func _on_preview_dialogue() -> void:
 				btn.pressed.connect(func() -> void:
 					var next_id: String = choice.get("next_id", "")
 					if next_id == "" or next_id == "end":
-						preview_node_idx = -1
+						_preview_node_idx = -1
 					else:
-						for j: int in range(preview_data.nodes.size()):
-							if preview_data.nodes[j].id == next_id:
-								preview_node_idx = j
+						for j: int in range(_preview_data.nodes.size()):
+							if _preview_data.nodes[j].id == next_id:
+								_preview_node_idx = j
 								break
-					_show_preview_node.call()
+					state.fn.call()
 				)
-				choices_box.add_child(btn)
+				_preview_choices_box.add_child(btn)
 		else:
 			var next_btn := Button.new()
 			next_btn.text = "继续 ▶"
 			next_btn.pressed.connect(func() -> void:
 				if node.next_id == "" or node.next_id == "end":
-					preview_node_idx = -1
+					_preview_node_idx = -1
 				else:
-					for j: int in range(preview_data.nodes.size()):
-						if preview_data.nodes[j].id == node.next_id:
-							preview_node_idx = j
+					for j: int in range(_preview_data.nodes.size()):
+						if _preview_data.nodes[j].id == node.next_id:
+							_preview_node_idx = j
 							break
-				_show_preview_node.call()
+				state.fn.call()
 			)
-			choices_box.add_child(next_btn)
+			_preview_choices_box.add_child(next_btn)
 
-	close_btn.pressed.connect(preview_window.queue_free)
-
-	# 找到起始节点
-	if preview_data.start_id != "":
-		for i: int in range(preview_data.nodes.size()):
-			if preview_data.nodes[i].id == preview_data.start_id:
-				preview_node_idx = i
-				break
-
-	EditorInterface.get_base_control().add_child(preview_window)
-	_show_preview_node.call()
+	return state.fn
 
 
 func _refresh_node_list() -> void:
