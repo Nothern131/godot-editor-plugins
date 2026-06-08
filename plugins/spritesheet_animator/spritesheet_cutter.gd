@@ -147,9 +147,9 @@ static func create_character_scene(
 	var scene := PackedScene.new()
 	var err: int = scene.pack(root)
 
-	# 清理临时父节点
+	# 清理临时父节点（不在场景树中，用free()而非queue_free()）
 	temp_parent.remove_child(root)
-	temp_parent.queue_free()
+	temp_parent.free()
 
 	if err != OK:
 		push_error("SpritesheetCutter: 打包场景失败，错误码: %d" % err)

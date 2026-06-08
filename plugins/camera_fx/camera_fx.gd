@@ -27,7 +27,7 @@ var _flash_rect: ColorRect = null
 var _flash_tween: Tween = null
 
 # 停顿内部状态
-var _freeze_tween: Tween = null
+var _freeze_timer: SceneTreeTimer = null
 
 # Perlin噪声用于平滑震动
 var _noise: FastNoiseLite = null
@@ -120,15 +120,14 @@ func follow_target(target: Node2D, smoothing: float = 5.0) -> void:
 
 
 ## 命中停顿效果（hit stop）
-## 使用Timer实现，避免Engine.time_scale=0导致Tween永远不完成
+## 使用SceneTreeTimer实现，ignore_time_scale=true确保time_scale=0时仍能触发
 func screen_freeze(duration: float = 0.05) -> void:
-	if _freeze_tween != null and _freeze_tween.is_valid():
-		_freeze_tween.kill()
-		Engine.time_scale = 1.0
+	# 断开旧定时器，防止重复调用时提前解除停顿
+	if _freeze_timer != null and _freeze_timer.time_left > 0.0:
+		_freeze_timer.timeout.disconnect(_on_freeze_finished)
 	Engine.time_scale = 0.0
-	# 使用SceneTreeTimer而非Tween，因为Timer不受time_scale影响
-	var timer: SceneTreeTimer = get_tree().create_timer(duration, true, true, true)
-	timer.timeout.connect(_on_freeze_finished)
+	_freeze_timer = get_tree().create_timer(duration, true, true, true)
+	_freeze_timer.timeout.connect(_on_freeze_finished)
 
 
 func _on_flash_finished() -> void:
