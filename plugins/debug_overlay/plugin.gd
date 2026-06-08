@@ -88,15 +88,23 @@ func _ensure_runtime_script() -> void:
 func _create_dock() -> void:
 	dock = VBoxContainer.new()
 	dock.custom_minimum_size = Vector2(220, 0)
+	dock.add_child(_create_header())
+	dock.add_child(_create_checkboxes())
+	dock.add_child(_create_bottom_section())
+	add_control_to_dock(DOCK_SLOT_RIGHT_BL, dock)
+
+
+func _create_header() -> VBoxContainer:
+	var container := VBoxContainer.new()
 
 	# 标题
 	var title := Label.new()
 	title.text = "调试叠加层"
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", Color(0.8, 0.8, 0.3))
-	dock.add_child(title)
+	container.add_child(title)
 
-	dock.add_child(HSeparator.new())
+	container.add_child(HSeparator.new())
 
 	# 说明
 	var desc := Label.new()
@@ -104,9 +112,14 @@ func _create_dock() -> void:
 	desc.add_theme_font_size_override("font_size", 11)
 	desc.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dock.add_child(desc)
+	container.add_child(desc)
 
-	dock.add_child(HSeparator.new())
+	container.add_child(HSeparator.new())
+	return container
+
+
+func _create_checkboxes() -> VBoxContainer:
+	var container := VBoxContainer.new()
 
 	# 从配置文件加载设置
 	var settings := _load_settings()
@@ -116,46 +129,52 @@ func _create_dock() -> void:
 	fps_check.text = "显示FPS/帧时间"
 	fps_check.button_pressed = settings.get("show_fps", true)
 	fps_check.toggled.connect(_on_fps_toggled)
-	dock.add_child(fps_check)
+	container.add_child(fps_check)
 
 	# 碰撞形状复选框
 	collision_check = CheckBox.new()
 	collision_check.text = "显示碰撞形状"
 	collision_check.button_pressed = settings.get("show_collision", true)
 	collision_check.toggled.connect(_on_collision_toggled)
-	dock.add_child(collision_check)
+	container.add_child(collision_check)
 
 	# 交互区域复选框
 	areas_check = CheckBox.new()
 	areas_check.text = "显示交互区域"
 	areas_check.button_pressed = settings.get("show_areas", true)
 	areas_check.toggled.connect(_on_areas_toggled)
-	dock.add_child(areas_check)
+	container.add_child(areas_check)
 
 	# NPC状态复选框
 	npc_check = CheckBox.new()
 	npc_check.text = "显示NPC状态"
 	npc_check.button_pressed = settings.get("show_npc", true)
 	npc_check.toggled.connect(_on_npc_toggled)
-	dock.add_child(npc_check)
+	container.add_child(npc_check)
 
 	# 网格复选框
 	grid_check = CheckBox.new()
 	grid_check.text = "显示网格"
 	grid_check.button_pressed = settings.get("show_grid", false)
 	grid_check.toggled.connect(_on_grid_toggled)
-	dock.add_child(grid_check)
+	container.add_child(grid_check)
 
-	dock.add_child(HSeparator.new())
+	return container
+
+
+func _create_bottom_section() -> VBoxContainer:
+	var container := VBoxContainer.new()
+
+	container.add_child(HSeparator.new())
 
 	# 切换按钮
 	var toggle_btn := Button.new()
 	toggle_btn.text = "切换调试显示 (F3)"
 	toggle_btn.tooltip_text = "运行时按F3切换调试显示"
 	toggle_btn.pressed.connect(_on_toggle_pressed)
-	dock.add_child(toggle_btn)
+	container.add_child(toggle_btn)
 
-	dock.add_child(HSeparator.new())
+	container.add_child(HSeparator.new())
 
 	# 状态信息
 	info_label = Label.new()
@@ -163,7 +182,7 @@ func _create_dock() -> void:
 	info_label.add_theme_font_size_override("font_size", 11)
 	info_label.add_theme_color_override("font_color", Color(0.5, 0.8, 0.5))
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dock.add_child(info_label)
+	container.add_child(info_label)
 
 	# Autoload状态提示
 	var autoload_status := Label.new()
@@ -174,9 +193,9 @@ func _create_dock() -> void:
 	else:
 		autoload_status.text = "✗ Autoload未注册 - 请重新启用插件"
 		autoload_status.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
-	dock.add_child(autoload_status)
+	container.add_child(autoload_status)
 
-	add_control_to_dock(DOCK_SLOT_RIGHT_BL, dock)
+	return container
 
 
 # === 设置回调 ===

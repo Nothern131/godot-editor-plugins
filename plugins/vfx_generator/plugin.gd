@@ -30,64 +30,74 @@ const EFFECTS = {
 }
 
 func _enter_tree() -> void:
-	dock = VBoxContainer.new()
-	dock.custom_minimum_size = Vector2(240, 0)
+	dock = _create_dock()
+	add_control_to_dock(DOCK_SLOT_RIGHT_BL, dock)
 
+
+func _create_dock() -> VBoxContainer:
+	var container := VBoxContainer.new()
+	container.custom_minimum_size = Vector2(240, 0)
+
+	_add_header(container)
+	_add_effect_list(container)
+	_add_buttons(container)
+
+	return container
+
+
+func _add_header(container: VBoxContainer) -> void:
 	var title = Label.new()
 	title.text = "2D战斗特效生成器"
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", Color(1.0, 0.4, 0.2))
-	dock.add_child(title)
+	container.add_child(title)
+	container.add_child(HSeparator.new())
+	var desc_label = Label.new()
+	desc_label.text = "选中特效后点击创建，\n将在当前场景中生成特效节点。\n特效基于GPUParticles2D和Shader。"
+	desc_label.add_theme_font_size_override("font_size", 11)
+	desc_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
+	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	container.add_child(desc_label)
+	container.add_child(HSeparator.new())
 
-	dock.add_child(HSeparator.new())
 
+func _add_effect_list(container: VBoxContainer) -> void:
 	effect_list = ItemList.new()
 	effect_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for e_name in EFFECTS:
 		effect_list.add_item(e_name)
 	if effect_list.item_count > 0:
 		effect_list.select(0)
-	dock.add_child(effect_list)
+	container.add_child(effect_list)
+	container.add_child(HSeparator.new())
 
-	dock.add_child(HSeparator.new())
 
-	var desc_label = Label.new()
-	desc_label.text = "选中特效后点击创建，\n将在当前场景中生成特效节点。\n特效基于GPUParticles2D和Shader。"
-	desc_label.add_theme_font_size_override("font_size", 11)
-	desc_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
-	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dock.add_child(desc_label)
-
-	dock.add_child(HSeparator.new())
-
+func _add_buttons(container: VBoxContainer) -> void:
 	create_btn = Button.new()
 	create_btn.text = "创建特效场景"
 	create_btn.tooltip_text = "创建选中的特效为独立场景文件"
 	create_btn.pressed.connect(_on_create)
-	dock.add_child(create_btn)
-
+	container.add_child(create_btn)
 	preview_btn = Button.new()
 	preview_btn.text = "预览特效（添加到当前场景）"
 	preview_btn.tooltip_text = "将特效直接添加到当前编辑的场景中预览"
 	preview_btn.pressed.connect(_on_preview)
-	dock.add_child(preview_btn)
-
-	dock.add_child(HSeparator.new())
-
+	container.add_child(preview_btn)
+	container.add_child(HSeparator.new())
 	info_label = Label.new()
 	info_label.text = "选择特效后操作"
 	info_label.add_theme_font_size_override("font_size", 11)
 	info_label.add_theme_color_override("font_color", Color(0.5, 0.8, 0.5))
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dock.add_child(info_label)
+	container.add_child(info_label)
 
-	add_control_to_dock(DOCK_SLOT_RIGHT_BL, dock)
 
 func _exit_tree() -> void:
 	if dock:
 		remove_control_from_docks(dock)
 		dock.queue_free()
 		dock = null
+
 
 func _on_create() -> void:
 	var selected = effect_list.get_selected_items()
@@ -126,6 +136,7 @@ func _on_create() -> void:
 	else:
 		_set_info("创建失败", Color(1, 0.3, 0.3))
 
+
 func _on_preview() -> void:
 	var selected = effect_list.get_selected_items()
 	if selected.is_empty():
@@ -149,6 +160,7 @@ func _on_preview() -> void:
 		_set_info("已添加 %s 到场景" % e_name, Color(0.3, 1.0, 0.3))
 	else:
 		_set_info("创建失败", Color(1, 0.3, 0.3))
+
 
 func _set_info(text: String, color: Color = Color(0.5, 0.8, 0.5)) -> void:
 	if info_label:

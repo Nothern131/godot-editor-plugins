@@ -107,21 +107,33 @@ const TEMPLATES = {
 }
 
 func _enter_tree() -> void:
-	dock = VBoxContainer.new()
-	dock.custom_minimum_size = Vector2(240, 0)
+	dock = _create_dock()
+	add_control_to_dock(DOCK_SLOT_RIGHT_BL, dock)
 
+
+func _create_dock() -> VBoxContainer:
+	var container := VBoxContainer.new()
+	container.custom_minimum_size = Vector2(240, 0)
+
+	_add_header(container)
+	_add_template_list(container)
+	_add_bottom_section(container)
+
+	return container
+
+
+func _add_header(container: VBoxContainer) -> void:
 	var title = Label.new()
 	title.text = "场景模板"
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", Color(0.9, 0.6, 0.8))
-	dock.add_child(title)
+	container.add_child(title)
+	container.add_child(HSeparator.new())
 
-	dock.add_child(HSeparator.new())
 
+func _add_template_list(container: VBoxContainer) -> void:
 	template_list = ItemList.new()
 	template_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-
-	# 按分类显示模板
 	var current_category := ""
 	var sorted_keys := TEMPLATES.keys()
 	sorted_keys.sort()
@@ -132,35 +144,30 @@ func _enter_tree() -> void:
 			current_category = cat
 			template_list.add_item("── %s ──" % cat)
 		template_list.add_item(t_name)
-
 	template_list.select(0)
 	template_list.item_selected.connect(_on_template_selected)
-	dock.add_child(template_list)
+	container.add_child(template_list)
+	container.add_child(HSeparator.new())
 
-	dock.add_child(HSeparator.new())
 
+func _add_bottom_section(container: VBoxContainer) -> void:
 	desc_label = Label.new()
 	desc_label.text = "选择模板查看说明"
 	desc_label.add_theme_font_size_override("font_size", 11)
 	desc_label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
 	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dock.add_child(desc_label)
-
-	dock.add_child(HSeparator.new())
-
+	container.add_child(desc_label)
+	container.add_child(HSeparator.new())
 	create_btn = Button.new()
 	create_btn.text = "创建场景"
 	create_btn.pressed.connect(_on_create)
-	dock.add_child(create_btn)
-
+	container.add_child(create_btn)
 	info_label = Label.new()
 	info_label.text = "选择模板后点击创建"
 	info_label.add_theme_font_size_override("font_size", 11)
 	info_label.add_theme_color_override("font_color", Color(0.5, 0.8, 0.5))
 	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dock.add_child(info_label)
-
-	add_control_to_dock(DOCK_SLOT_RIGHT_BL, dock)
+	container.add_child(info_label)
 
 
 func _exit_tree() -> void:
@@ -199,8 +206,14 @@ func _on_create() -> void:
 		return
 
 	var template: Dictionary = TEMPLATES[t_name]
+	var is_physics_body: bool = t_name in ["NPC模板", "玩家模板"]
+	var root_node: Node = _create_root_node(t_name)
+	_add_template_children(root_node, template, is_physics_body)
+	var scene_path: String = "res://scenes/generated/%s.tscn" % t_name
+	_save_scene(root_node, scene_path)
 
-	# 判断根节点类型
+
+func _create_root_node(t_name: String) -> Node:
 	var is_ui: bool = t_name in ["对话UI", "背包UI"]
 	var is_physics_body: bool = t_name in ["NPC模板", "玩家模板"]
 	var root_node: Node = null
@@ -211,8 +224,10 @@ func _on_create() -> void:
 	else:
 		root_node = Node2D.new()
 	root_node.name = t_name
+	return root_node
 
-	# 添加子节点
+
+func _add_template_children(root_node: Node, template: Dictionary, is_physics_body: bool) -> void:
 	for node_def in template.nodes:
 		var parts: PackedStringArray = node_def.split(":")
 		var type_name: String = parts[0]
@@ -245,8 +260,8 @@ func _on_create() -> void:
 			child.name = node_name
 			root_node.add_child(child)
 
-	# 保存场景
-	var scene_path: String = "res://scenes/generated/%s.tscn" % t_name
+
+func _save_scene(root_node: Node, scene_path: String) -> void:
 	var abs_dir: String = ProjectSettings.globalize_path("res://scenes/generated/")
 	if not DirAccess.dir_exists_absolute(abs_dir):
 		var dir_err: int = DirAccess.make_dir_recursive_absolute(abs_dir)
@@ -266,7 +281,7 @@ func _on_create() -> void:
 	if err == OK:
 		var save_err: int = ResourceSaver.save(scene, scene_path)
 		if save_err == OK:
-			info_label.text = "已创建: %s\n路径: %s" % [t_name, scene_path]
+			info_label.text = "已创建: %s\n路径: %s" % [root_node.name, scene_path]
 			info_label.add_theme_color_override("font_color", Color(0.3, 1.0, 0.3))
 			EditorInterface.get_resource_filesystem().scan()
 		else:

@@ -457,41 +457,45 @@ func _show_preview_node() -> Callable:
 		_preview_text_label.text = node.text
 		for c: Node in _preview_choices_box.get_children():
 			c.queue_free()
-
 		if node.type == DialogueData.NodeType.CHOICE:
-			for i: int in range(node.choices.size()):
-				var choice: Dictionary = node.choices[i]
-				var btn := Button.new()
-				btn.text = choice.get("text", "选项")
-				var cidx: int = i
-				btn.pressed.connect(func() -> void:
-					var next_id: String = choice.get("next_id", "")
-					if next_id == "" or next_id == "end":
-						_preview_node_idx = -1
-					else:
-						for j: int in range(_preview_data.nodes.size()):
-							if _preview_data.nodes[j].id == next_id:
-								_preview_node_idx = j
-								break
-					state.fn.call()
-				)
-				_preview_choices_box.add_child(btn)
+			_add_choice_buttons(node, state.fn)
 		else:
-			var next_btn := Button.new()
-			next_btn.text = "继续 ▶"
-			next_btn.pressed.connect(func() -> void:
-				if node.next_id == "" or node.next_id == "end":
-					_preview_node_idx = -1
-				else:
-					for j: int in range(_preview_data.nodes.size()):
-						if _preview_data.nodes[j].id == node.next_id:
-							_preview_node_idx = j
-							break
-				state.fn.call()
-			)
-			_preview_choices_box.add_child(next_btn)
-
+			_add_continue_button(node, state.fn)
 	return state.fn
+
+
+func _add_choice_buttons(node: DialogueData.DialogueNode, callback: Callable) -> void:
+	for i: int in range(node.choices.size()):
+		var choice: Dictionary = node.choices[i]
+		var btn := Button.new()
+		btn.text = choice.get("text", "选项")
+		var cidx: int = i
+		btn.pressed.connect(func() -> void:
+			var next_id: String = choice.get("next_id", "")
+			_navigate_to_node(next_id)
+			callback.call()
+		)
+		_preview_choices_box.add_child(btn)
+
+
+func _add_continue_button(node: DialogueData.DialogueNode, callback: Callable) -> void:
+	var next_btn := Button.new()
+	next_btn.text = "继续 ▶"
+	next_btn.pressed.connect(func() -> void:
+		_navigate_to_node(node.next_id)
+		callback.call()
+	)
+	_preview_choices_box.add_child(next_btn)
+
+
+func _navigate_to_node(next_id: String) -> void:
+	if next_id == "" or next_id == "end":
+		_preview_node_idx = -1
+	else:
+		for j: int in range(_preview_data.nodes.size()):
+			if _preview_data.nodes[j].id == next_id:
+				_preview_node_idx = j
+				break
 
 
 func _refresh_node_list() -> void:

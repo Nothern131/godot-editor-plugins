@@ -202,69 +202,52 @@ func _on_file_selected(path: String) -> void:
 func _on_preview_draw() -> void:
 	if _source_texture == null:
 		return
-
 	var tex_size: Vector2 = _source_texture.get_size()
 	if tex_size.x <= 0 or tex_size.y <= 0:
 		return
-
 	var rect: Rect2 = _preview_rect.get_rect()
 	if rect.size.x <= 0 or rect.size.y <= 0:
 		return
 
-	# 计算缩放和偏移，使图片居中显示
 	var scale: float = minf(rect.size.x / tex_size.x, rect.size.y / tex_size.y)
 	var draw_size: Vector2 = tex_size * scale
 	var offset: Vector2 = (rect.size - draw_size) * 0.5
-
 	var cols: int = int(_cols_spin.value)
 	var rows: int = int(_rows_spin.value)
 	var frame_w: int = int(_frame_w_spin.value)
 	var frame_h: int = int(_frame_h_spin.value)
 	var separation: int = int(_separation_spin.value)
 
-	var line_color := Color(1.0, 0.6, 0.2, 0.6)
+	_draw_vertical_lines(offset, cols, rows, frame_w, frame_h, separation, scale)
+	_draw_horizontal_lines(offset, cols, rows, frame_w, frame_h, separation, scale)
 
-	# 画垂直切割线
+
+func _draw_vertical_lines(offset: Vector2, cols: int, rows: int, frame_w: int, frame_h: int, separation: int, scale: float) -> void:
+	var line_color := Color(1.0, 0.6, 0.2, 0.6)
+	var total_h: float = rows * (frame_h + separation) * scale - separation * scale
 	for col: int in range(cols + 1):
 		var x: float = offset.x + col * (frame_w + separation) * scale
 		if col > 0:
 			x -= separation * scale
 		if col < cols:
-			# 帧右边界
 			var x2: float = offset.x + (col * (frame_w + separation) + frame_w) * scale
-			_preview_rect.draw_line(
-				Vector2(x2, offset.y),
-				Vector2(x2, offset.y + rows * (frame_h + separation) * scale - separation * scale),
-				line_color, 1.0
-			)
+			_preview_rect.draw_line(Vector2(x2, offset.y), Vector2(x2, offset.y + total_h), line_color, 1.0)
 		if col > 0 and col < cols:
-			# 间距左边界
-			_preview_rect.draw_line(
-				Vector2(x, offset.y),
-				Vector2(x, offset.y + rows * (frame_h + separation) * scale - separation * scale),
-				line_color, 1.0
-			)
+			_preview_rect.draw_line(Vector2(x, offset.y), Vector2(x, offset.y + total_h), line_color, 1.0)
 
-	# 画水平切割线
+
+func _draw_horizontal_lines(offset: Vector2, cols: int, rows: int, frame_w: int, frame_h: int, separation: int, scale: float) -> void:
+	var line_color := Color(1.0, 0.6, 0.2, 0.6)
+	var total_w: float = cols * (frame_w + separation) * scale - separation * scale
 	for row: int in range(rows + 1):
 		var y: float = offset.y + row * (frame_h + separation) * scale
 		if row > 0:
 			y -= separation * scale
 		if row < rows:
-			# 帧下边界
 			var y2: float = offset.y + (row * (frame_h + separation) + frame_h) * scale
-			_preview_rect.draw_line(
-				Vector2(offset.x, y2),
-				Vector2(offset.x + cols * (frame_w + separation) * scale - separation * scale, y2),
-				line_color, 1.0
-			)
+			_preview_rect.draw_line(Vector2(offset.x, y2), Vector2(offset.x + total_w, y2), line_color, 1.0)
 		if row > 0 and row < rows:
-			# 间距上边界
-			_preview_rect.draw_line(
-				Vector2(offset.x, y),
-				Vector2(offset.x + cols * (frame_w + separation) * scale - separation * scale, y),
-				line_color, 1.0
-			)
+			_preview_rect.draw_line(Vector2(offset.x, y), Vector2(offset.x + total_w, y), line_color, 1.0)
 
 
 func _on_auto_detect() -> void:

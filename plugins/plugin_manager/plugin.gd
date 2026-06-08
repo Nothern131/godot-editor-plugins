@@ -7,10 +7,20 @@ var plugin_info: RichTextLabel = null
 var create_btn: Button = null
 var refresh_btn: Button = null
 var plugins_data: Array = []
+var _dlg_name_edit: LineEdit = null
+var _dlg_desc_edit: LineEdit = null
+var _dlg_author_edit: LineEdit = null
+
 
 func _enter_tree() -> void:
-	dock = VBoxContainer.new()
-	dock.custom_minimum_size = Vector2(280, 0)
+	dock = _create_dock()
+	add_control_to_dock(DOCK_SLOT_RIGHT_BL, dock)
+	_refresh_plugin_list()
+
+
+func _create_dock() -> VBoxContainer:
+	var container := VBoxContainer.new()
+	container.custom_minimum_size = Vector2(280, 0)
 
 	# 标题栏
 	var title_bar := HBoxContainer.new()
@@ -19,17 +29,16 @@ func _enter_tree() -> void:
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_bar.add_child(title_label)
-	dock.add_child(title_bar)
+	container.add_child(title_bar)
 
 	# 分隔线
-	var sep1 := HSeparator.new()
-	dock.add_child(sep1)
+	container.add_child(HSeparator.new())
 
 	# 插件列表
 	plugin_list = ItemList.new()
 	plugin_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	plugin_list.item_selected.connect(_on_plugin_selected)
-	dock.add_child(plugin_list)
+	container.add_child(plugin_list)
 
 	# 插件信息面板
 	plugin_info = RichTextLabel.new()
@@ -38,13 +47,17 @@ func _enter_tree() -> void:
 	plugin_info.bbcode_enabled = true
 	plugin_info.fit_content = true
 	plugin_info.scroll_following = true
-	dock.add_child(plugin_info)
+	container.add_child(plugin_info)
 
 	# 分隔线
-	var sep2 := HSeparator.new()
-	dock.add_child(sep2)
+	container.add_child(HSeparator.new())
 
 	# 按钮栏
+	_add_button_bar(container)
+	return container
+
+
+func _add_button_bar(container: VBoxContainer) -> void:
 	var btn_bar := HBoxContainer.new()
 
 	refresh_btn = Button.new()
@@ -66,10 +79,7 @@ func _enter_tree() -> void:
 	toggle_btn.pressed.connect(_toggle_plugin)
 	btn_bar.add_child(toggle_btn)
 
-	dock.add_child(btn_bar)
-
-	add_control_to_dock(DOCK_SLOT_RIGHT_BL, dock)
-	_refresh_plugin_list()
+	container.add_child(btn_bar)
 
 
 func _exit_tree() -> void:
@@ -178,35 +188,47 @@ func _show_create_dialog() -> void:
 	dialog.title = "创建新插件"
 	dialog.min_size = Vector2(400, 280)
 
+	var fields := _create_dialog_fields()
+	dialog.add_child(fields)
+
+	_create_dialog_actions(dialog)
+
+	add_child(dialog)
+	dialog.popup_centered()
+
+
+func _create_dialog_fields() -> VBoxContainer:
 	var vbox := VBoxContainer.new()
 
 	var name_label := Label.new()
 	name_label.text = "插件名称（英文，用于目录名）："
 	vbox.add_child(name_label)
 
-	var name_edit := LineEdit.new()
-	name_edit.placeholder_text = "my_plugin"
-	vbox.add_child(name_edit)
+	_dlg_name_edit = LineEdit.new()
+	_dlg_name_edit.placeholder_text = "my_plugin"
+	vbox.add_child(_dlg_name_edit)
 
 	var desc_label := Label.new()
 	desc_label.text = "插件描述："
 	vbox.add_child(desc_label)
 
-	var desc_edit := LineEdit.new()
-	desc_edit.placeholder_text = "我的自定义插件"
-	vbox.add_child(desc_edit)
+	_dlg_desc_edit = LineEdit.new()
+	_dlg_desc_edit.placeholder_text = "我的自定义插件"
+	vbox.add_child(_dlg_desc_edit)
 
 	var author_label := Label.new()
 	author_label.text = "作者："
 	vbox.add_child(author_label)
 
-	var author_edit := LineEdit.new()
-	author_edit.placeholder_text = "云落镇开发团队"
-	author_edit.text = "云落镇开发团队"
-	vbox.add_child(author_edit)
+	_dlg_author_edit = LineEdit.new()
+	_dlg_author_edit.placeholder_text = "云落镇开发团队"
+	_dlg_author_edit.text = "云落镇开发团队"
+	vbox.add_child(_dlg_author_edit)
 
-	dialog.add_child(vbox)
+	return vbox
 
+
+func _create_dialog_actions(dialog: AcceptDialog) -> void:
 	# 用自定义按钮替代默认按钮
 	dialog.get_ok_button().text = "取消"
 
@@ -215,9 +237,9 @@ func _show_create_dialog() -> void:
 	dialog.add_child(create_action_btn)
 
 	create_action_btn.pressed.connect(func():
-		var plugin_name := name_edit.text.strip_edges()
-		var plugin_desc := desc_edit.text.strip_edges()
-		var plugin_author := author_edit.text.strip_edges()
+		var plugin_name := _dlg_name_edit.text.strip_edges()
+		var plugin_desc := _dlg_desc_edit.text.strip_edges()
+		var plugin_author := _dlg_author_edit.text.strip_edges()
 
 		if plugin_name == "":
 			return
@@ -228,9 +250,6 @@ func _show_create_dialog() -> void:
 	)
 
 	dialog.confirmed.connect(func(): pass)
-
-	add_child(dialog)
-	dialog.popup_centered()
 
 
 func _create_plugin_skeleton(plugin_name: String, plugin_desc: String, plugin_author: String) -> void:
